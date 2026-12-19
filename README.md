@@ -1,164 +1,114 @@
-# 🖼️ Image Segmentation Using Transformers
+# Image Segmentation Using Transformers
 
-![Python](https://img.shields.io/badge/Python-3.8%2B-blue?style=for-the-badge&logo=python&logoColor=white)
-![Hugging Face](https://img.shields.io/badge/Hugging%20Face-Transformers-yellow?style=for-the-badge&logo=huggingface&logoColor=black)
-![Gradio](https://img.shields.io/badge/Gradio-UI-orange?style=for-the-badge&logo=gradio&logoColor=white)
+[![CI](https://github.com/arman1o1/image-segmentation-using-transformers/actions/workflows/ci.yml/badge.svg)](https://github.com/arman1o1/image-segmentation-using-transformers/actions/workflows/ci.yml)
+![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue)
+![Hugging Face Transformers](https://img.shields.io/badge/Hugging%20Face-Transformers-yellow)
+![Gradio](https://img.shields.io/badge/Gradio-UI-orange)
+![License: MIT](https://img.shields.io/badge/License-MIT-green)
 
-An interactive **image editing and segmentation application** that lets you click on objects in an image, isolate them using semantic segmentation, and apply professional background filters — all directly in your browser.
-
-Built with **Gradio** and **Hugging Face Transformers**, designed for experimentation and creative workflows.
-
----
-
-## 🖼️ App Demo Screenshot
+An interactive **panoptic image segmentation studio and headless CLI** built with Hugging Face Transformers (`facebook/mask2former-swin-tiny-coco-panoptic`), Pillow, NumPy, and Gradio. Click objects directly in your browser – or script them from the command line – to isolate subjects, apply background filters, and export transparent PNG cutouts.
 
 ![Demo Interface](demo.png)
 
----
+## Features
 
-## ✨ Features
+- **Panoptic Object Segmentation:** Automatically detects and masks multiple object categories using Mask2Former with lazy, thread-safe model initialization.
+- **Click-to-Select Studio:** Click directly on detected objects in the Gradio UI to toggle categories with immediate re-rendering and a deterministic color-coded segmentation map.
+- **Background Filters & Artistic Controls:** Apply `None`, `Grayscale`, `Portrait Blur`, `Deep Darken`, or custom exposure, contrast, saturation, and Gaussian edge smoothing to unselected regions – or invert the selection.
+- **Transparent PNG Cutouts:** Export isolated subjects as RGBA PNGs using safe per-export temporary files (UI) or explicit output paths (CLI).
+- **Headless CLI (`imgseg`):** Run batch/scriptable segmentation, background styling, overlay generation, and transparent cutouts without launching a browser.
+- **Accelerator Auto-Detection:** Automatically selects `cuda:0`, Apple Silicon `mps`, or `cpu`, with an explicit `--device` override.
 
-* **Object Segmentation:** Automatically detects and segments multiple objects in an image.
-* **Click-to-Select:** Click directly on the image to toggle object categories (multi-select supported).
-* **Background Filters:**
-  * Grayscale
-  * Portrait Blur
-  * Deep Darken
-  * Exposure, contrast, saturation, and edge smoothing controls
-* **Invert Selection:** Apply effects to the background instead of the subject.
-* **Segmentation Map View:** Visual overlay of all detected object regions.
-* **Transparent PNG Export:** Export isolated subjects with alpha transparency.
+## Installation
 
----
+Requires **Python 3.10+**.
 
-## 🛠️ Tech Stack
-
-* **UI:** Gradio (Blocks)
-* **Model:** [`facebook/mask2former-swin-tiny-coco-panoptic`](https://huggingface.co/facebook/mask2former-swin-tiny-coco-panoptic)
-* **Task:** Panoptic Image Segmentation
-* **Framework:** PyTorch + Transformers
-* **Image Processing:** OpenCV, Pillow, NumPy
-
----
-
-## 🧠 Model Details
-
-* **Model ID:** [`facebook/mask2former-swin-tiny-coco-panoptic`](https://huggingface.co/facebook/mask2former-swin-tiny-coco-panoptic)
-* **Inference:** Hugging Face `pipeline`
-* **Hardware Acceleration:**
-  * CUDA (NVIDIA GPUs)
-  * Automatic CPU fallback
-
----
-
-## 📦 Installation
-
-### 1. Clone the Repository
 ```bash
 git clone https://github.com/arman1o1/image-segmentation-using-transformers.git
 cd image-segmentation-using-transformers
-````
 
-### 2. Create a Virtual Environment (Recommended)
+# With uv (recommended)
+uv venv
+uv pip install -e ".[dev]"
 
-```bash
-python -m venv venv
-source venv/bin/activate  # Linux / macOS
-venv\Scripts\activate     # Windows
+# Or with pip
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
+pip install -e ".[dev]"
 ```
 
-### 3. Install Dependencies
+## Usage
+
+### 1. Interactive Gradio Studio
+
+Launch the web UI via the installed CLI or the backwards-compatible root script:
 
 ```bash
-pip install -r requirements.txt
-```
-
-**Core dependencies include:**
-
-* gradio
-* torch
-* transformers
-* pillow
-* numpy
-* opencv-python
-
----
-
-## ▶️ Usage
-
-Run the application locally:
-
-```bash
+imgseg serve
+# or
 python app.py
 ```
 
-Once started, open your browser at:
+Open `http://127.0.0.1:7860` in your browser. Customize host, port, model, or device with flags:
 
-```text
-http://127.0.0.1:7860
+```bash
+imgseg serve --host 0.0.0.0 --port 7860 --device auto
 ```
 
----
+### 2. Headless CLI (`imgseg process`)
 
-## 🖼️ Example Image
+Apply a background filter to unselected regions:
 
-* Place an example image at:
+```bash
+imgseg process assets/example.jpg \
+  --output out/styled.png \
+  --labels person \
+  --filter "Portrait Blur" \
+  --smooth 6 \
+  --overlay out/map.png
+```
 
-  ```text
-  assets/example.jpg
-  ```
-* If no local image is found, the app automatically falls back to an online demo image.
+Export an isolated subject with a transparent background:
 
----
+```bash
+imgseg process assets/example.jpg \
+  --output out/subject.png \
+  --labels person \
+  --transparent
+```
 
-## 🧩 How It Works
+## Project Structure
 
-1. **Image Upload**
+```text
+├── app.py                              # Backwards-compatible launcher (`python app.py`)
+├── pyproject.toml                      # Packaging, dependencies, ruff/mypy/pytest config
+├── assets/example.jpg                  # Bundled example image
+├── src/image_segmentation/
+│   ├── engine.py                       # Lazy, thread-safe HF pipeline & CUDA/MPS/CPU device resolver
+│   ├── masks.py                        # Mask normalization, union/invert, deterministic overlay & hit-testing
+│   ├── filters.py                      # Pillow + NumPy background filters & transparent PNG export
+│   ├── types.py                        # Typed segment records and validated FilterConfig
+│   ├── ui.py                           # Gradio Blocks UI & testable StudioController
+│   └── cli.py                          # `imgseg serve` and `imgseg process` CLI
+└── tests/                              # Offline CPU-runnable pytest suite
+```
 
-   * Image is passed to the segmentation pipeline
+## Development & Verification
 
-2. **Segmentation**
+Core image/mask/filter logic, CLI flows, and UI controllers are decoupled from live model downloads so linting, type-checking, and tests run cleanly on CPU:
 
-   * Each detected object produces:
+```bash
+ruff check src tests app.py
+ruff format --check src tests app.py
+mypy src tests app.py
+pytest -v
+```
 
-     * Category label
-     * Binary mask
+## Notes
 
-3. **User Interaction**
+- The first inference run downloads `facebook/mask2former-swin-tiny-coco-panoptic` weights from Hugging Face Hub.
+- If `assets/example.jpg` is absent, the Gradio studio falls back to a public sample image URL.
 
-   * Click image regions or select labels via dropdown
+## License
 
-4. **Mask Processing**
-
-   * Masks are merged, smoothed, and optionally inverted
-
-5. **Rendering**
-
-   * Filters applied selectively to subject or background
-
-6. **Export**
-
-   * Final subject can be downloaded as a transparent PNG
-
----
-
-## ⚠️ Notes & Limitations
-
-* First run downloads large model weights (hundreds of MB)
-* Performance depends heavily on GPU availability
-* Apple Silicon may fall back to CPU execution
-* Intended for experimentation rather than production-scale workloads
-
----
-
-## 📄 License
-
-This project is released under the **MIT License**.
-
----
-
-## 🙌 Acknowledgements
-
-* Hugging Face Transformers
-* Facebook AI Research (Mask2Former)
-* Gradio Team
+Released under the [MIT License](LICENSE).
