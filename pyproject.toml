@@ -1,0 +1,77 @@
+[build-system]
+requires = ["hatchling>=1.27.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "image-segmentation-studio"
+version = "0.2.0"
+description = "Interactive and CLI panoptic image segmentation studio built with Hugging Face Transformers, Pillow, and Gradio."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [
+    { name = "Arman" },
+]
+keywords = ["image-segmentation", "mask2former", "transformers", "gradio", "computer-vision"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Multimedia :: Graphics :: Editors",
+]
+dependencies = [
+    "gradio>=4.40.0",
+    "numpy>=1.26.0",
+    "pillow>=10.3.0",
+    "torch>=2.3.0",
+    "torchvision>=0.18.0",
+    "transformers>=4.40.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "mypy>=1.10.0",
+    "pytest>=8.0.0",
+    "ruff>=0.6.0",
+]
+
+[project.scripts]
+imgseg = "image_segmentation.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/arman1o1/image-segmentation-using-transformers"
+Repository = "https://github.com/arman1o1/image-segmentation-using-transformers"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/image_segmentation"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = false
+warn_unused_ignores = true
+warn_redundant_casts = true
+disallow_untyped_defs = true
+check_untyped_defs = true
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["gradio.*", "torch.*", "transformers.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+addopts = "-ra"
